@@ -1,4 +1,4 @@
-name: diagnose3
+name: diagnose4
 on:
   push:
     paths:
@@ -13,26 +13,27 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: collect diagnostics
+        shell: bash
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          {
-            echo "docker_bin: $(which docker || echo MISSING)"
-            docker version 2>&1 | head -12
-            echo "--- pull memos ---"
-            docker pull ghcr.io/usememos/memos:latest > /tmp/pull.txt 2>&1
-            echo "pull_exit=$?"
-            tail -3 /tmp/pull.txt
-            echo "--- login ghcr ---"
-            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin > /tmp/login.txt 2>&1
-            echo "login_exit=$?"
-            cat /tmp/login.txt
-            echo "--- tag and push ---"
-            docker tag ghcr.io/usememos/memos:latest ghcr.io/${{ github.repository_owner }}/docker-image-mirror:memos-latest 2>&1
-            docker push ghcr.io/${{ github.repository_owner }}/docker-image-mirror:memos-latest > /tmp/push.txt 2>&1
-            echo "push_exit=$?"
-            cat /tmp/push.txt
-          } > diag.txt 2>&1
-          cat diag.txt
-      - name: commit results back
+          set +e
+          exec > diag.txt 2>&1
+          set -x
+          which docker
+          docker version
+          docker pull ghcr.io/usememos/memos:latest
+          echo "PULL_EXIT=$?"
+          set +x
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
+          LOGIN_EXIT=$?
+          set -x
+          echo "LOGIN_EXIT=$LOGIN_EXIT"
+          docker tag ghcr.io/usememos/memos:latest ghcr.io/${{ github.repository_owner }}/docker-image-mirror:memos-latest
+          docker push ghcr.io/${{ github.repository_owner }}/docker-image-mirror:memos-latest
+          echo "PUSH_EXIT=$?"
+      - name: commit back
+        shell: bash
         run: |
           git config user.email "diag-bot@users.noreply.github.com"
           git config user.name "diag-bot"
