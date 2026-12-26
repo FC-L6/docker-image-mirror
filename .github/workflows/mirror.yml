@@ -1,4 +1,4 @@
-name: mirror-docker-images
+name: diagnose
 on:
   push:
     paths:
@@ -8,27 +8,20 @@ permissions:
   contents: read
   packages: write
 jobs:
-  mirror:
+  test:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - src: ghcr.io/usememos/memos:latest
-            dst: memos-latest
-          - src: activitywatch/aw-server:latest
-            dst: aw-server-latest
-          - src: gcr.io/zenika-hub/alpine-chrome:123
-            dst: alpine-chrome-123
-          - src: archivebox/archivebox:latest
-            dst: archivebox-latest
     steps:
-      - name: Pull and push
+      - name: run diagnostics
         run: |
-          set -e
-          for i in 1 2 3 4 5 6; do
-            docker pull ${{ matrix.src }} && break || { echo "retry $i"; sleep 20; }
-          done
-          docker tag ${{ matrix.src }} ghcr.io/${{ github.repository_owner }}/docker-image-mirror:${{ matrix.dst }}
-          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          docker push ghcr.io/${{ github.repository_owner }}/docker-image-mirror:${{ matrix.dst }}
+          {
+            echo "## step 1: pull memos"
+            docker pull ghcr.io/usememos/memos:latest 2>&1 && echo "PULL: OK" || echo "PULL: FAIL"
+            echo "## step 2: tag"
+            docker tag ghcr.io/usememos/memos:latest ghcr.io/${{ github.repository_owner }}/docker-image-mirror:memos-latest 2>&1 && echo "TAG: OK" || echo "TAG: FAIL"
+            echo "## step 3: login ghcr"
+            echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin 2>&1 && echo "LOGIN: OK" || echo "LOGIN: FAIL"
+            echo "## step 4: push"
+            docker push ghcr.io/${{ github.repository_owner }}/docker-image-mirror:memos-latest 2>&1 && echo "PUSH: OK" || echo "PUSH: FAIL"
+            echo "## step 5: token length"
+            echo "${#GITHUB_TOKEN}"
+          } 2>&1 | tee -a "$GITHUB_STEP_SUMMARY"
