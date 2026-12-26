@@ -1,0 +1,70 @@
++ which docker
+/usr/bin/docker
++ docker version
+Client: Docker Engine - Community
+ Version:           29.4.2
+ API version:       1.54
+ Go version:        go1.26.2
+ Git commit:        055a478
+ Built:             Fri May  1 10:24:04 2026
+ OS/Arch:           linux/amd64
+ Context:           default
+
+Server: Docker Engine - Community
+ Engine:
+  Version:          29.4.2
+  API version:      1.54 (minimum version 1.40)
+  Go version:       go1.26.2
+  Git commit:       d329809
+  Built:            Fri May  1 10:24:04 2026
+  OS/Arch:          linux/amd64
+  Experimental:     false
+ containerd:
+  Version:          v2.4.3
+  GitCommit:        4c315d1b6e22360ebab31214e9e4302f503988df
+ runc:
+  Version:          1.5.3
+  GitCommit:        v1.5.3-0-g46365c62
+ docker-init:
+  Version:          0.19.0
+  GitCommit:        de40ad0
++ docker pull ghcr.io/usememos/memos:latest
+latest: Pulling from usememos/memos
+1f3e46996e29: Pulling fs layer
+acc8f9c158a7: Pulling fs layer
+0ecac9b063ba: Pulling fs layer
+12e6e904a51b: Pulling fs layer
+3c6dabcaff14: Pulling fs layer
+066876855edf: Pulling fs layer
+acc8f9c158a7: Download complete
+0ecac9b063ba: Download complete
+3c6dabcaff14: Download complete
+066876855edf: Download complete
+1f3e46996e29: Download complete
+3c6dabcaff14: Pull complete
+1f3e46996e29: Pull complete
+066876855edf: Pull complete
+12e6e904a51b: Download complete
+12e6e904a51b: Pull complete
+acc8f9c158a7: Pull complete
+0ecac9b063ba: Pull complete
+Digest: sha256:4723d86e6797fd629f1f2ff7afd4e37e669df7318f00de31c7ff9acf1fe9db7f
+Status: Downloaded newer image for ghcr.io/usememos/memos:latest
+ghcr.io/usememos/memos:latest
++ echo PULL_EXIT=0
+PULL_EXIT=0
++ set +x
+
+WARNING! Your credentials are stored unencrypted in '/home/runner/.docker/config.json'.
+Configure a credential helper to remove this warning. See
+https://docs.docker.com/go/credential-store/
+
+Login Succeeded
++ echo LOGIN_EXIT=0
+LOGIN_EXIT=0
++ docker tag ghcr.io/usememos/memos:latest ghcr.io/FC-L6/docker-image-mirror:memos-latest
+error parsing reference: "ghcr.io/FC-L6/docker-image-mirror:memos-latest" is not a valid repository/tag: invalid reference format: repository name (FC-L6/docker-image-mirror) must be lowercase
++ docker push ghcr.io/FC-L6/docker-image-mirror:memos-latest
+invalid reference format: repository name (FC-L6/docker-image-mirror) must be lowercase
++ echo PUSH_EXIT=1
+PUSH_EXIT=1
