@@ -1,0 +1,32 @@
+name: mirror-docker-images
+on:
+  push:
+    paths:
+      - .github/workflows/mirror.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - src: neosmemo/memos:latest
+            dst: memos-latest
+          - src: activitywatch/aw-server:latest
+            dst: aw-server-latest
+          - src: zenika/alpine-chrome:123
+            dst: alpine-chrome-123
+          - src: archivebox/archivebox:latest
+            dst: archivebox-latest
+    steps:
+      - name: Pull and push
+        run: |
+          set -e
+          docker pull docker.io/${{ matrix.src }}
+          docker tag docker.io/${{ matrix.src }} ghcr.io/${{ github.repository_owner }}/docker-image-mirror:${{ matrix.dst }}
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          docker push ghcr.io/${{ github.repository_owner }}/docker-image-mirror:${{ matrix.dst }}
