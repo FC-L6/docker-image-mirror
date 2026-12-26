@@ -1,36 +1,41 @@
-name: diagnose2
+name: diagnose3
 on:
   push:
     paths:
       - .github/workflows/mirror.yml
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
   packages: write
-  issues: write
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - name: collect diagnostics
         run: |
           {
-            echo "whoami: $(whoami)"
             echo "docker_bin: $(which docker || echo MISSING)"
             docker version 2>&1 | head -12
-            echo "--- proxies ---"
-            env | grep -i proxy || echo "no proxy env"
             echo "--- pull memos ---"
             docker pull ghcr.io/usememos/memos:latest > /tmp/pull.txt 2>&1
             echo "pull_exit=$?"
             tail -3 /tmp/pull.txt
-            echo "--- login ---"
+            echo "--- login ghcr ---"
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin > /tmp/login.txt 2>&1
             echo "login_exit=$?"
             cat /tmp/login.txt
-          } > /tmp/diag.txt 2>&1
-          cat /tmp/diag.txt
-      - name: report as issue
-        run: gh issue create --title "diag-results" --body-file /tmp/diag.txt
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+            echo "--- tag and push ---"
+            docker tag ghcr.io/usememos/memos:latest ghcr.io/${{ github.repository_owner }}/docker-image-mirror:memos-latest 2>&1
+            docker push ghcr.io/${{ github.repository_owner }}/docker-image-mirror:memos-latest > /tmp/push.txt 2>&1
+            echo "push_exit=$?"
+            cat /tmp/push.txt
+          } > diag.txt 2>&1
+          cat diag.txt
+      - name: commit results back
+        run: |
+          git config user.email "diag-bot@users.noreply.github.com"
+          git config user.name "diag-bot"
+          git add diag.txt
+          git commit -m "diag results" || true
+          git push || true
