@@ -14,14 +14,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - src: ghcr.io/usememos/memos:latest
-            dst: memos-latest
           - src: docker.io/activitywatch/aw-server:latest
             dst: aw-server-latest
-          - src: gcr.io/zenika-hub/alpine-chrome:123
+          - src: docker.io/zenika/alpine-chrome:123
             dst: alpine-chrome-123
-          - src: docker.io/archivebox/archivebox:latest
-            dst: archivebox-latest
     steps:
       - name: mirror
         env:
@@ -38,9 +34,9 @@ jobs:
           fi
           pulled=""
           for c in $CANDIDATES; do
-            for i in 1 2 3; do
+            for i in 1 2 3 4; do
               if docker pull "$c"; then pulled="$c"; break 2; fi
-              sleep 15
+              sleep 20
             done
           done
           if [ -z "$pulled" ]; then echo "ALL PULL ATTEMPTS FAILED"; exit 1; fi
