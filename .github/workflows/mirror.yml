@@ -1,42 +1,49 @@
-name: diagnose4
+name: mirror-final
 on:
   push:
     paths:
       - .github/workflows/mirror.yml
   workflow_dispatch:
 permissions:
-  contents: write
+  contents: read
   packages: write
 jobs:
-  test:
+  mirror:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - src: ghcr.io/usememos/memos:latest
+            dst: memos-latest
+          - src: docker.io/activitywatch/aw-server:latest
+            dst: aw-server-latest
+          - src: gcr.io/zenika-hub/alpine-chrome:123
+            dst: alpine-chrome-123
+          - src: docker.io/archivebox/archivebox:latest
+            dst: archivebox-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: collect diagnostics
-        shell: bash
+      - name: mirror
         env:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          set +e
-          exec > diag.txt 2>&1
-          set -x
-          which docker
-          docker version
-          docker pull ghcr.io/usememos/memos:latest
-          echo "PULL_EXIT=$?"
-          set +x
-          echo "$GHCR_TOKEN" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-          LOGIN_EXIT=$?
-          set -x
-          echo "LOGIN_EXIT=$LOGIN_EXIT"
-          docker tag ghcr.io/usememos/memos:latest ghcr.io/${{ github.repository_owner }}/docker-image-mirror:memos-latest
-          docker push ghcr.io/${{ github.repository_owner }}/docker-image-mirror:memos-latest
-          echo "PUSH_EXIT=$?"
-      - name: commit back
-        shell: bash
-        run: |
-          git config user.email "diag-bot@users.noreply.github.com"
-          git config user.name "diag-bot"
-          git add diag.txt
-          git commit -m "diag results" || true
-          git push || true
+          set -e
+          OWNER=$(echo "${{ github.repository_owner }}" | tr '[:upper:]' '[:lower:]')
+          SRC="${{ matrix.src }}"
+          SHORT="${SRC#docker.io/}"
+          if [ "$SHORT" != "$SRC" ]; then
+            CANDIDATES="$SRC hub.rat.dev/$SHORT docker.m.daocloud.io/$SHORT"
+          else
+            CANDIDATES="$SRC"
+          fi
+          pulled=""
+          for c in $CANDIDATES; do
+            for i in 1 2 3; do
+              if docker pull "$c"; then pulled="$c"; break 2; fi
+              sleep 15
+            done
+          done
+          if [ -z "$pulled" ]; then echo "ALL PULL ATTEMPTS FAILED"; exit 1; fi
+          docker tag "$pulled" "ghcr.io/$OWNER/docker-image-mirror:${{ matrix.dst }}"
+          echo "$GHCR_TOKEN" | docker login ghcr.io -u "$OWNER" --password-stdin
+          docker push "ghcr.io/$OWNER/docker-image-mirror:${{ matrix.dst }}"
